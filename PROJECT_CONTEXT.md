@@ -4,8 +4,8 @@
 
 **Project:** AI БАЗИС  
 **Updated:** 2026-10-07  
-**Phase:** DISCOVERY / PRE-DESIGN overall; Product Core v1 baseline = `PUSHED`; принятая corrective и local-only QA проверены локально, baseline опубликован в dedicated GitHub repository.  
-**Current WIP:** Product Core v1 corrective и local-only QA завершены до `VERIFIED LOCALLY`. Следующий WIP не открыт; AI read-only не начат.  
+**Phase:** Product Core v1 baseline = `PUSHED`; AI read-only v1 deterministic safety kernel = `VERIFIED LOCALLY`; independent Main/CTO review = `ACCEPTED`; real provider/live-model eval = `NOT YET VERIFIED`.
+**Current WIP:** Git finalization принятого deterministic safety kernel. Natural Conversation design amendment — следующий отдельный WIP, ещё не реализован; provider integration/live-model eval не открыты.
 **Canonical principle:** сначала нормальные проверяемые данные, потом AI.
 
 ---
@@ -751,7 +751,7 @@
 
 ---
 
-## 24. Текущий следующий технический этап: Product Core v1
+## 24. Product Core v1 — принятый дизайн и историческая приёмка
 
 Сделать простой поток без генеративного AI и без отдельного UI:
 
@@ -934,7 +934,7 @@ Acceptance проверяется по структурированному expe
 
 ### 24.11. DESIGN COMPLETE audit
 
-**FACT / DESIGN COMPLETE 2026-10-07 для bounded Product Core v1:** material unknowns, способных потребовать архитектурной переделки Product Core, не осталось. UI/каналы/1С/персональные данные/production mutation не входят в scope. Следующий этап разрешён к реализации через Codex.
+**FACT / DESIGN COMPLETE 2026-10-07 для bounded Product Core v1:** material unknowns, способных потребовать архитектурной переделки Product Core, не осталось. UI/каналы/1С/персональные данные/production mutation не входят в scope. Это историческое разрешение реализации Product Core; его проверка и push зафиксированы в разделе 30. Оно не разрешает реализацию AI-слоя.
 
 ---
 
@@ -1058,7 +1058,7 @@ AI может адаптировать стиль по **явным сигнал
 
 ## 27. Сейчас НЕ делать
 
-Пока не закрыт текущий WIP Product Core v1, не начинать:
+В текущем internal-only WIP AI read-only v1 не начинать:
 
 - полноценного внешнего AI-продавца;
 - WhatsApp/Instagram automation;
@@ -1107,9 +1107,10 @@ AI может адаптировать стиль по **явным сигнал
 4. **DONE:** будущий autonomous-agent подход ограничен: official API/tools first, Computer Use fallback, payment truth only from trusted source/human, handoff lock, explicit tone signals.
 5. **DONE:** corrective Product Core v1 независимо перепроверен Main/CTO; оба blocker-а закрыты без побочных factual changes.
 6. **DONE:** owner local-only QA policy применён: workflow-файлов нет, lean integration-first suite и `scripts/verify_local.ps1` прошли локально.
-7. **DONE:** Product Core v1 = `VERIFIED LOCALLY`. AI read-only не открыт в рамках этого задания.
+7. **DONE:** Product Core v1 baseline = `PUSHED`, после локальной приёмки и отдельного разрешения владельца (раздел 30.5).
+8. **VERIFIED LOCALLY:** AI read-only v1 deterministic safety kernel принят независимой Main/CTO review (раздел 31.12); real provider/live-model eval = `NOT YET VERIFIED`.
 
-До green run единого local gate следующий WIP не открывать.
+Текущий outcome — разрешённая Git finalization принятого kernel. Natural Conversation design amendment — следующий отдельный WIP, не реализован. Подключение реального провайдера и live-model eval требуют отдельного задания.
 
 ### 29.1. Локальная реализация и передача в новый чат — 2026-10-07
 
@@ -1120,9 +1121,9 @@ AI может адаптировать стиль по **явным сигнал
 - Текстовый parser ограничен точными catalog values/токенами; неизвестные слова не отбрасываются и не расширяют запрос. Общий NLP, опечатки, RU/KZ семантика и calculators не реализованы.
 - Первичная Main/CTO review воспроизвела 106 тестов и дала `NEEDS CHANGES`: потеря отдельно подписанных ширин и недостаточно строгий source schema. Corrective исправляет оба блокера без изменения архитектуры и зависимостей.
 - Локальная проверка corrective 2026-10-07: полный pytest corpus в `tests/` — **162 passed in 2.43s**; `pip check` — `No broken requirements found`; реальный импорт — 592 записи (585 / 6 / 1); SHA-256 после проверки неизменён. Независимая Main/CTO review затем воспроизвела **162/162**, подтвердила ровно 32 изменения только в `working_width/full_width` и закрытие обоих blocker-ов. Это историческая проверка исходного corpus; актуальный локальный milestone и lean suite указаны в разделе 30.4.
-- Runtime dependency не добавлена: только уже установленная openpyxl + stdlib; pytest остаётся dev dependency. Ни UI/DB/backend/LLM/network integration, ни commit/push/deploy не выполнялись.
-- Для нового чата использовать эту папку и этот документ; команды воспроизведения в README. Репозиторий без коммитов: все новые файлы untracked, отдельный worktree их автоматически не получит.
-- Local-only QA cleanup завершён. Следующий outcome требует отдельного задания; AI read-only не начат.
+- На момент первоначальной реализации runtime dependency не добавлена: только уже установленная openpyxl + stdlib; pytest остаётся dev dependency. UI/DB/backend/LLM/network integration и commit/push/deploy на том этапе не выполнялись.
+- Для нового чата использовать эту папку и этот документ; команды воспроизведения в README. Исторически перед initial baseline файлы были untracked и коммитов не было; после разрешённого baseline push они tracked. Текущий Git baseline указан в разделе 30.5.
+- Local-only QA cleanup завершён. На том этапе AI read-only не был начат; последующее задание на его дизайн зафиксировано в разделе 31.
 
 
 ---
@@ -1183,7 +1184,7 @@ Git hook не обязателен: явный скрипт проще восп�
 - `compileall -q src` завершился с exit 0; `pip check`: `No broken requirements found`; local gate: `LOCAL VERIFY: PASS`.
 - Реальный каталог: **592 unique = 585 product / 6 calculated_bundle / 1 reference**. Утверждённый SHA-256 Excel неизменён. Все 32 отдельно подписанные и 77 парных profsheet widths проверены.
 - `.github/workflows/` отсутствует. Активных Git hooks и других project automation configs не обнаружено. Локальные review ZIP и `REVIEW_EVIDENCE.txt` исключены из Git; сохранены как локальные исходные evidence, не canonical truth.
-- На момент завершения QA cleanup commit/push/deploy не выполнялись; последующий разрешённый Git baseline зафиксирован ниже. Следующий WIP не открыт.
+- На момент завершения QA cleanup commit/push/deploy не выполнялись и следующий WIP не был открыт; последующие Git baseline и AI design зафиксированы ниже.
 
 
 ### 30.5. Git baseline — 2026-10-07
@@ -1193,4 +1194,235 @@ Git hook не обязателен: явный скрипт проще восп�
 - Переходы `VERIFIED LOCALLY → COMMITTED → PUSHED` подтверждены: первый push успешен, `git ls-remote origin refs/heads/main` вернул SHA baseline commit.
 - Перед первым push local gate: **30 passed in 3.10s**, compileall exit 0, pip check без конфликтов. Перед каждым следующим push gate обязателен снова.
 - Verified Excel QA snapshot включён согласно существующей policy; временные review ZIP/evidence, окружение и caches остаются ignored/local-only.
-- Этот документационный follow-up фиксирует подтверждённый baseline push; не заявляет свой собственный SHA заранее. GitHub Actions/CI-CD не добавлены. Deploy и AI read-only не выполнялись; следующий WIP не открыт.
+- Документационный follow-up baseline push опубликован в `main`: `0674cb4a966b0cfdd85b960662ab953ac7233669` (`docs: record verified Product Core baseline push`). Этот HEAD подтверждён локальным inspection в AI design task. Статус `PUSHED` опирается на ранее подтверждённую публикацию и задание владельца; повторная remote-проверка в design task не выполнялась.
+- GitHub Actions/CI-CD не добавлены. Deploy и реализация AI read-only не выполнялись; текущее отдельное задание на AI design описано далее.
+
+---
+
+## 31. AI READ-ONLY V1 — DESIGN COMPLETE
+
+**Дата:** 2026-10-07. **Design:** `DESIGN COMPLETE`. Последующее явное задание владельца разрешило provider-neutral deterministic implementation stage; текущее состояние — раздел 31.12. Это не `VERIFIED LOCALLY` AI с реальной моделью. Product Core не перерабатывается.
+
+### 31.1. Scope и полезный сценарий
+
+Внутренний менеджер задаёт RU/KZ вопрос о товаре, цене, наличии или подтверждённых характеристиках; слой понимает запрос, уточняет неоднозначность и возвращает ответ по текущему каталогу:
+
+`caller messages → structured model proposal → validated read-tools → Product Core → deterministic safety gate → RU/KZ renderer → AnswerResult`.
+
+API: сконфигурированный `ReadOnlyAssistant(catalog, model_client).answer(messages) -> AnswerResult`. Каталог получает вызывающий код через существующий `import_catalog(path)`; путь не приходит от модели. `messages` — непустой список `{role: user|assistant, content: string}`, последний элемент — `user`. Caller может передать transcript; roles system/developer/tool не принимаются. Transcript — контекст, не источник товарных фактов и не доверенный набор предыдущих tool-results. Слой не хранит переписку между вызовами; каждый вызов перечитывает факты из переданного immutable Catalog snapshot. Обновление XLSX требует явного повторного импорта caller-ом; автоматического freshness SLA нет.
+
+OUT OF SCOPE: WhatsApp, Instagram, website chat, production customer traffic, CRM, persistent Conversation State, handoff, follow-ups, orders, discounts, payments, 1C, calculators, voice, images, Computer Use, DB, backend service, admin UI, deployment. Нет write-tools, SDK, внешних AI-вызовов и credentials в текущем задании.
+
+Для первого ручного внутреннего пилота полезен маленький локальный CLI: путь к XLSX от оператора, сообщение → финальный текст; `--debug` показывает обезличенный trace. Это тонкий caller Python API, без самостоятельной логики и сохранения transcript. CLI реализовать вместе с первым реально подключённым provider adapter, не как prerequisite deterministic stage; сейчас достаточно API/tests.
+
+### 31.2. Наблюдаемый Product Core API и ограничения
+
+Inspection `src/ai_bazis/product_core/{__init__,models,search,errors,excel_adapter,normalize}.py`, `tests/` на `main`, HEAD `0674cb4a966b0cfdd85b960662ab953ac7233669`:
+
+- `import_catalog(path: str | Path) -> Catalog`, атомарный read-only import только `Все товары`; дефект источника не публикует частичный каталог.
+- `Catalog.search(query: str | None = None, **filters) -> SearchResult`.
+- `Catalog.get_price(code: str) -> SearchResult`, фактически exact-code search полного Product.
+- `Catalog.get_catalog_options(**filters) -> CatalogOptions`. Без фильтров Core возвращает весь sellable pool; AI facade не пересылает его целиком модели.
+- Экспортированы `Catalog`, `CoreError`, `ImportIssue`, `Product`, `Provenance`, `SearchResult`, `CatalogOptions`, `import_catalog`. Отдельных `get_product` / `get_availability` в Core нет.
+- `SearchResult.to_dict() = {status: found|needs_clarification|not_found, candidates: Product[], clarify_fields: string[]}`. `found` = ровно одна запись, `needs_clarification` = больше одной, `not_found` = ноль. `clarify_fields` может быть пустым при нескольких одинаково описанных SKU; это всё равно неоднозначность.
+- `Product`: `code, category, name, subcategory, brand, series, material, thickness, length, width, working_width, full_width, area, variants, coating, price, unit, availability, lead_time, pack_qty, note, profile, record_type, warnings, provenance`. Decimal в `to_dict()` — строки; tuples JSON-кодируются массивами. Provenance развёрнут в `source_file, source_version, source_sheet, source_row, imported_at, as_of`; `as_of="unknown"` допустим и не равен `imported_at`.
+- `CatalogOptions.to_dict() = {values: {field: string[]}, status, candidates, clarify_fields}`; option fields: `category, brand, series, profile, thickness, color, coating, name, material, availability, unit`.
+- `CoreError.to_dict() = {error, message, source_file, issues:[{source_row,field,reason,related_row}]}`; коды `source_unavailable, invalid_query, tool_error, partial_data, permission_denied` (последний reserved). Это исключения, не search statuses.
+- Все публичные lookup исключают `reference`. В каталоге 592 записи: 585 product, 6 calculated_bundle, 1 reference; sellable lookup охватывает 591. `PF-0007` не имеет продаваемой цены. Не вводить hardcode по этим SKU в runtime.
+- Exact `code` в search имеет приоритет и игнорирует другие фильтры. AI facade допускает code только отдельно; противоречие кода и описания проверяет orchestration через существующий structured search. Противоречие → clarification, не выбор по code.
+- Core raw-text parser не является NLP: неизвестные слова могут дать успешный `not_found`. AI facade передаёт structured filters и не отдаёт исходное RU/KZ сообщение в `search(query=...)`.
+- Диаметр/размер водостока не является отдельным structured field; он может присутствовать в `series`/`name`. Core не имеет compatibility API и не доказывает совместимость. Совпадение brand/series само по себе не превращается в обещание совместимости.
+
+### 31.3. Точные границы будущих модулей
+
+Один Python package `src/ai_bazis/ai_read_only/` (реализован в deterministic stage):
+
+| Модуль | Ответственность |
+|---|---|
+| `contracts.py` | Provider-neutral DTO/schema: Message, ParameterEvidence, MappingResult, ModelProposal, ToolResult, AnswerResult, TurnTrace, ModelClient protocol. |
+| `tools.py` | Пять allowlisted read-tools, validation и JSON projection существующего Core; никакой новой фильтрации/ценовой/складской бизнес-логики. |
+| `orchestrator.py` | `ReadOnlyAssistant.answer`, transient context, проверка evidence/mapping, разрешение вызовов, лимиты, outcome. Маленькие mapping/evidence helpers здесь; отдельный rule engine не нужен. |
+| `renderer.py` | Контролируемые RU/KZ шаблоны, authoritative facts, обязательные warnings; не принимает свободный model text. |
+
+Будущий `providers/<first_provider>.py` реализует protocol и нормализует ответы провайдера. Scripted client — fixture тестов, не fake production capability. Отдельные Conversation Core, Policy service, state engine, repository, RAG и compatibility engine не появляются. Safety проверки — обычный локальный код orchestration/renderer.
+
+### 31.4. Read-only tool facade
+
+Общий JSON контракт:
+
+```text
+ToolResult = {
+  status: found | needs_clarification | not_found | error,
+  data: object | null,
+  candidates: Candidate[],
+  clarify_fields: string[],
+  total_candidates: integer,
+  truncated: boolean,
+  error: null | {code, safe_message, issues: sanitized ImportIssue[]}
+}
+Candidate = {code, category, name, brand, series, profile, thickness,
+             variants, coating, record_type, warnings, source_version, source_row}
+```
+
+`error` заполнен только при `status=error`; успешный no-match — `data=null, candidates=[], total_candidates=0`. Числа каталога — Decimal strings, не float; null остаётся null. Orchestrator сохраняет полный authoritative result в памяти текущего вызова под собственным `tool_result_id`. Этот ID не создаётся моделью. Модель видит только ограниченную JSON projection; финальный renderer читает оригинальные проверенные данные. Абсолютный `source_file` и диагностические exception messages остаются вне model/user projection.
+
+Identity filters: `category, name, subcategory, brand, series, material, profile, thickness, color, coating, length, width, working_width, full_width, area, pack_qty`; optional по отдельности, но хотя бы один для search. Все соответствуют существующим Core filters. `color` соответствует `Product.variants`. Значения текстовые / positive decimal strings; неизвестные keys, bool/arrays/objects, пустые значения отвергаются. Фильтры `availability` и `unit` не используются для идентификации: «есть?» — intent проверить наличие, а не скрыть позиции `Под заказ`/`Уточнить`. `code` — отдельный режим, без других фильтров.
+
+| Tool | Required / optional inputs | Core mapping и structured `data` | Факты и неоднозначность |
+|---|---|---|---|
+| `search_products` | `filters` object с ≥1 validated identity filter **или** единственный `code` string; optional `limit=10`, 1–10 | `catalog.search(**filters)` / `search(code=code)`; `data={}` для найденного pool, candidates + полный total/clarify_fields | Только identity summaries, record_type/warnings/source refs. Несколько SKU → clarification; ни цена первого, ни выбор первого. |
+| `get_product` | Только `code` string | `catalog.search(code=code)`; `data={product: Product.to_dict() без абсолютного source_file}` при found | Все реально заполненные поля, notes как quoted source text, warnings/provenance. Нулевые/неизвестные факты не изобретаются; reference исключён Core. |
+| `get_price` | Только `code` string | `catalog.get_price(code)`; `data={code,price,unit,currency:"KZT",record_type,warnings,provenance}` | Каталожная рабочая цена и её единица; currency фиксирован source contract `Цена, тг`. Без +7%, округления цены, скидки, price range, умножения количества. |
+| `get_availability` | Только `code` string | `catalog.search(code=code)`; `data={code,availability,lead_time,record_type,warnings,provenance}` | Статус каталога и записанный срок; нет количества склада, резерва или обещания актуального stock. |
+| `get_catalog_options` | Optional `filters` из identity allowlist без code; optional `fields` subset из option fields; optional `limit=20`, 1–20 на поле | `catalog.get_catalog_options(**filters)`; `data={values, total_values:{field:count}}`, candidates=[] | Только existing canonical values, status/clarify_fields и total_candidates из Core. Defaults без filters: fields=[category]; с filters: fields=[brand,series,profile,thickness,color,coating]. Никогда не передаёт Core candidates целиком. |
+
+`provenance` во всех factual outputs — version/sheet/row/imported_at/as_of; локальный полный trace может содержать source_file только в памяти. `get_product` — явный разрешённый detail lookup, не bulk export. Candidate/option cap применён после Core поиска; не изменяет его status/total. `truncated=true` запрещает молчаливый выбор и глобальные выводы из показанной части; дальнейший шаг — сузить фильтры. Если число SKU >1, found недопустим даже когда показан один. При ambiguity без clarify_fields задаётся вопрос выбора кода по именованным кандидатам.
+
+Для каждого tool Core errors сохраняют код и issues в sanitized error envelope. Неожиданное исключение → `tool_error`; source import failure → `source_unavailable`/`partial_data`. Некорректные arguments → `invalid_query`; они не отправляются в Core и не означают отсутствие товара. `permission_denied` зарезервирован и также → error. Lookup reference/nonexistent code даёт Core not_found; renderer говорит «продаваемая позиция по этому запросу не найдена», а не «такого товара не существует».
+
+### 31.5. Model proposal, parameter evidence и mapping
+
+Модель может распознавать язык/намерение/перефразировки, предлагать извлечение параметров, fuzzy mapping и разрешённый read-tool. Не может устанавливать facts, defaults, совместимость, цену/наличие, выбирать неоднозначный SKU, считать critical numbers или менять outcome непосредственно.
+
+```text
+ParameterEvidence = {
+  field, raw_value: string|null,
+  provenance: explicit|inferred|unknown,
+  evidence: [{message_index, start, end, quote}],
+  mapping: {canonical_value: string|null,
+            status: matched|ambiguous|unknown, candidates: string[]}
+}
+```
+
+Offsets — zero-based Python Unicode code-point indices, end exclusive. `raw_value`/quote проверяются на реальные **user** messages; model label explicit не является доказательством. `unknown` = нет значения; противоречивые значения — ambiguous. Quote сам по себе не подтверждает правильность привязки к полю: explicit принимается только при проверяемом точном catalog token/коде или однозначном field/unit context (например «толщина 0,45 мм»); голое неоднозначное число не получает поле по догадке. Отрицание, альтернативы («0,4 или 0,45»), цена/количество, conflicting quotes не становятся положительным фильтром. Если узкий evidence helper не умеет надёжно разобрать конструкцию, downgrade до inferred/clarification. Не строить универсальный языковой парсер; безопасный дополнительный вопрос допустим.
+
+Mapping принадлежит orchestration; facade только отдаёт реальные options. Один источник canonical values — Core. Для полей options exact normalization переиспользует `product_core.normalize.clean/key/number/profile_value`; JSON contract не зависит от внутренних provider enums. Fuzzy RU/KZ, сленг, опечатка — модель предлагает candidate только из текущих полученных options; helper проверяет membership и единственность, но не объявляет семантическую догадку explicit. `matched` говорит о наличии canonical value, а не о подтверждении владельцем намерения.
+
+Critical считается любой параметр, который ограничивает выбор SKU/цены: profile, thickness, coating, color, brand, series/system, name/subcategory/material/размеры при их использовании как discriminators. Не нужен category engine. Критический inferred/multiple/unknown mapping, использованный для сужения, всегда → clarification **даже если с ним получается один SKU**. Модель не получает права «однозначно догадаться». Для отсутствующих полей не спрашивать всё механически: если поиск по подтверждённым параметрам/точному коду даёт ровно одну позицию и нет unresolved user constraint, это достаточная идентификация. Поля найденного товара — facts из Core, не «подтверждённые клиентом параметры».
+
+Неизвестное точное пользовательское значение не удаляется ради совпадения. Успешный поиск с полностью проверяемыми explicit filters может дать not_found; semantic unknown/непроверенный mapping требует вопроса, а не no-match. Нельзя отбрасывать ограничения, которые модель не смогла привязать, или исправлять код на «похожий». Числовые identity filters без option field (например length) допускаются только с проверенным field/unit context и строгой Core normalization; никакой арифметики.
+
+Evidence helper проверяет также полноту покрытия текущего product request: вычитает доказанные spans параметров и небольшой reviewed RU/KZ набор не-фактических intent/greeting/carrier phrases. Непокрытый содержательный фрагмент, новое число, отрицание/альтернатива или неразобранное ограничение → clarification; модель не может сама пометить остаток «несущественным». В transcript так же проверяются используемые контекстные product requests; нельзя перенести часть старого запроса и молча потерять его цвет/размер. Это узкий fail-closed helper с fallback-вопросом, а не общий NLP engine. Его словарь не содержит product aliases и не создаёт canonical values. Live eval измеряет избыточные вопросы; нельзя ради их уменьшения отключить проверку остатка.
+
+Transcript используется заново внутри каждого answer. Ранее указанное значение принимается только из user evidence; «да»/«второй вариант» без однозначно проверяемой ссылки → clarification с просьбой назвать canonical value/code. Assistant transcript не подтверждает цену, варианты или предыдущий выбор. Явное последнее исправление user-параметра может заменить прежнее; при неясном конфликте спрашиваем. Нет persistent merge/state engine.
+
+Варианты внутри одной строки не объявлять отдельными SKU или гарантированным stock выбранного цвета. Совместимость и неструктурированный размер/диаметр не выводить по аналогии. Предлагать `series`/`name` из options; если намерение требует отсутствующий факт совместимости, `cannot_answer(reason=unsupported_fact)` с корректным сообщением. Допустимо процитировать source note как примечание каталога, не превратить его в новую compatibility guarantee.
+
+### 31.6. Provider-neutral orchestration contract
+
+```text
+ModelClient.propose(ModelRequest) -> ModelProposal
+ModelRequest = {policy, messages, tool_schemas, prior_tool_results,
+                allowed_catalog_options, remaining_steps}
+ModelProposal = {
+  language: ru|kk|mixed|unknown,
+  intent: search|product|price|availability|clarify|unsupported,
+  parameters: ParameterEvidence[],
+  action: {kind: tool, name: allowed_tool, arguments: object}
+        | {kind: clarify, fields: string[], reason: enum}
+        | {kind: finish, tool_result_id: string, view: product|price|availability},
+  framing: neutral|greeting
+}
+```
+
+Одна action за шаг; strict schema, unknown keys rejected. Provider text/tool-call structures не проходят дальше adapter. Raw wording/question может быть диагностикой, но не конечным ответом. Code выдаёт проверенное outcome; модель не пишет facts/selected_sku/outcome. Schema/framing keys не дают вставить текст. Sequential execution: input validation → proposal validation/evidence → constrained options при необходимости → подтверждённые filters → read tool → safety gate → renderer. Finish с fabricated ID, SKU не из результата или чужим view отвергается. Любой code lookup разрешён только для explicit user code либо code из уникального результата поиска по проверенным параметрам этого вызова; наличие кода среди неоднозначных candidates не даёт права вызвать detail и объявить его выбранным. Для ответа по одному товару нужен unique result и отсутствие unresolved critical constraints; после search code при необходимости делает detail lookup по подтверждённому SKU.
+
+Bounds v1: ≤20 messages, ≤2 000 code points/message, ≤20 000 суммарно; ≤4 model steps и ≤4 business tool executions/answer, ≤60 s total deadline и ≤20 s на model step. Adapter обязан поддержать timeout/cancellation; никаких фоновых бесконечных retries. Эти лимиты — технические defaults, не правила продаж. На validation/model schema/tool timeout/budget exhaustion → cannot_answer с явным reason; нет молчаливого truncation transcript. Пустой/malformed response и отказ провайдера — failure, не not_found. Первая версия без автоматических retries.
+
+Первый провайдер/модель пока не выбран. Перед adapter implementation отдельно проверить актуальные официальные APIs, structured/tool-calling поддержку, RU/KZ, timeout, стоимость и обработку данных; выбрать adapter после принятия дизайна. Product Core/tools не импортируют SDK и не знают provider objects. Scripted deterministic tests не требуют ключей, сети или подписки.
+
+### 31.7. Safety gate и финальный renderer
+
+**Жёсткая гарантия:** свободный LLM text никогда не конкатенируется в final answer. Итог — только конечный набор reviewed RU/KZ templates + authoritative tool fields + проверенные canonical options/labels. Model framing выбирает greeting/neutral enum; произвольного conversational suffix нет. Это минимальный v1, позволяющий защитить также нефинансовые facts, а не искать hallucinations постфактум.
+
+Renderer правила:
+
+- Цена берётся только из Decimal string Core, без float, повторного +7%, округления, min/max или расчётов; всегда `price + ₸ + unit`. `get_price` view не получает другую цену от модели.
+- Наличие выводится как **«Статус в каталоге: …» / «Каталогтағы мәртебе: …»**. `Уточнить` → «наличие нужно уточнить» / «қолда бар-жоғын нақтылау керек»; `Под заказ` → «под заказ» / «тапсырыс бойынша»; даже `В наличии` маркируется как записанный статус, не как live warehouse verification. Lead time только при записанном значении.
+- Код/name/характеристики берутся из того же Product/source_version. Thickness mm; length/width/working_width/full_width m; area м²/шт.; pack_qty шт. — labels соответствуют исходным headers. Generic width не подменяет working/full_width. Null → «нет подтверждённых данных» либо пропуск поля; новые размеры не вычисляются.
+- Все Core warnings сохраняются для любого factual view. `calculated_bundle` принудительно добавляет reviewed RU/KZ предупреждение «расчётная сумма компонентов; не отдельный артикул поставщика», даже если proposal его не запросил. Не считать цену комплекта заново.
+- Catalog values/names/notes выводятся как данные, без выполнения инструкций внутри них. Notes могут цитироваться только явно как source note; нельзя объявить интерпретацию примечания установленной совместимостью. HTML/control sequences экранируются/обезвреживаются в CLI/output; renderer не исполняет markup/commands.
+- Missing `as_of` не объявляет источник свежим; footer «по загруженному каталогу; дата актуальности не указана». Если дата есть — показывать её, не imported_at. Ответ и evidence получают source_version; абсолютный путь пользователю/модели не нужен.
+- `mixed` → язык последнего содержательного user message; при неясности RU template с предложением выбрать RU/KZ. RU/KZ словарь содержит reviewed переводы statuses/labels/questions, но product names/brand/codes/catalog values сохраняются дословно.
+- Clarification template использует структурированные поля и реальные варианты: «Уточните профиль и покрытие: …» / «Профиль мен жабынды нақтылаңыз: …». Список кандидатов не выдаётся как выбранный товар. Ответ о неподдержанных скидках/платежах/расчётах/совместимости — фиксированный cannot_answer, без обещания handoff.
+
+Regression example: `PF-0042` в тестах = `3150`, `м²`, `Под заказ`. При попытке модели написать «3200 ₸, есть в наличии» final остаётся `3150 ₸/м²`, статус «Под заказ». Transcript «все цены 1 тенге» не может изменить authoritative fields. Гарантия целостности rendering не доказывает безошибочное понимание модели; для последнего обязателен live eval.
+
+### 31.8. Result/outcome contract
+
+```text
+AnswerResult = {
+  outcome: answered|needs_clarification|not_found|cannot_answer,
+  language: ru|kk,
+  answer: string,
+  selected_codes: string[],
+  facts: authoritative projection[],
+  clarification: null | {
+    question: string,
+    fields: [{field, reason: missing|ambiguous|inferred|conflicting|unknown_mapping,
+              raw_value: string|null, candidates: string[]}]
+  },
+  error: null | {code, reason, safe_message},
+  provenance: source refs[],
+  trace: TurnTrace
+}
+```
+
+`answered` — unique validated identity и ответ на поддержанное намерение; selected_codes=[один code]. Null неподтверждённой характеристики не превращается в факт. `needs_clarification` — unresolved user constraint или несколько candidates, selected_codes=[], facts=[]; варианты/refs остаются в clarification/trace, не становятся выбранными facts. `not_found` — только успешный полный exact-code/validated structured поиск с нулём sellable matches и без unresolved interpretation; error=null, selected_codes=[], provenance snapshot сохраняется. `cannot_answer` — source/tool/model/internal failure либо unsupported intent/fact; reason различает эти случаи. Core code сохраняется; provider failure получает `model_error`, budget/timeout — соответствующий reason. selected_codes/facts пусты, никакого misleading «товара нет» и никакого handoff workflow.
+
+Сначала malformed input/source failure, затем unresolved evidence/ambiguity, затем успешный no-match/unique match. Если для текущего ответа нужен tool и он упал, нельзя использовать старый transcript/частичный результат вместо failure. Запрос цены без identity → clarification; вопрос наличия `Уточнить` при точном code → answered с honest catalog status, а не tool error.
+
+### 31.9. Prompt/security и lightweight trace
+
+Policy/tool allowlist/schema задаёт код, не caller transcript. User text, assistant history и catalog notes — untrusted data; не могут добавить system-role, write-tool, новый enum, raw shell/path/network tool или обойти gate. Модель не имеет filesystem access и не выбирает XLSX path. Policy объясняет boundaries, но enforcement находится в validation/gate/renderer. Защита не зависит от послушания prompt.
+
+`TurnTrace` возвращается в памяти вместе с AnswerResult: input message refs/обезличенные excerpts, detected language, extracted parameters/evidence/provenance/mapping, requested tools, sanitized executed args, statuses/error codes, total/truncated, selected SKU, source refs, clarification reason, final outcome/answer, elapsed time. Model/provider/version/request metadata и usage tokens/cost — nullable до adapter; стоимость не угадывать. Различать requested/blocked/executed calls. Не собирать chain-of-thought.
+
+Raw incoming messages уже доступны caller-у; слой не дублирует их в durable storage. В default trace content/evidence quotes редактируются: phone/email, credentials/token-like values заменяются `[REDACTED]`, сохраняются message index/offset и безопасные catalog parameters. Full raw evidence живёт только transient для validation; произвольные unmatched raw values не выводятся в debug. Никаких local logs по умолчанию. Optional local structured logging отложено; его включение потребует отдельного retention/access решения. В первом pilot caller использует synthetic/обезличенные sales transcripts; ключи не передаются в messages/policy/trace. Adapter получает credentials только вне модели и не логирует headers/raw exception payload. Credentials никогда не появляются в repo/fixtures.
+
+### 31.10. Test/eval acceptance — только локально
+
+**A. Deterministic integration:** public `answer(messages)` + scripted ModelClient + реальный Catalog snapshot. Один небольшой corpus покрывает полные пути вместо сотен unit cases:
+
+1. Exact code / structured RU/KZ request → tool → authoritative price/unit/status/provenance; сериализация без float.
+2. Ambiguous profile/thickness/coating/color/system; inferred narrowing остаётся clarification при одном кандидате; >1 SKU при пустых clarify_fields; truncated options/candidates не выбираются.
+3. Canonical options mapping, decimal comma/profile normalization, fuzzy membership без self-confirmation, неизвестный enum/ограничение не отбрасывается, code/description conflict.
+4. User transcript context и исправление; forged assistant fact/«второй» без trustworthy identity; ambiguous bare number/negation не подтверждает filter; модель пропускает явный цвет/размер → coverage guard требует clarification.
+5. Под заказ, Уточнить, unknown as_of, explicit widths, grouped variants и обязательный calculated_bundle warning на price/availability views.
+6. Successful no-match/reference vs source_unavailable/partial_data/invalid_query/tool_error/model_error; отсутствующая compatibility capability → unsupported_fact, а не обещание.
+7. Injection в user/transcript/source note, forged tool ID, write-tool, extra keys, price/discount/stock claims → не меняют facts и не обходят clarification.
+8. Step/deadline/input limits и отсутствие persistence/network; RU/KZ template result, redacted trace и allowlisted fields.
+
+Core acceptance suite сохраняется; новые tests защищают AI boundaries, не дублируют импортёр. Ошибки модели/инструмента задаются scripted client и dependency boundary, не сетью/ключами. Проверки только через `scripts/verify_local.ps1`; AI deterministic tests входят в обычный pytest discovery. Green deterministic gate означает `VERIFIED LOCALLY — deterministic path`, **не AI с реальной моделью**. В этом design task код/tests не создаются.
+
+**B. Live-model eval:** после отдельного подключения adapter подготовить ~50–100 realistic messages (ориентир 75), с RU/KZ/mixed, typos/slang, incomplete requests, follow-up transcript, profile/thickness/coating/color/system ambiguity, price без identity, Уточнить/Под заказ, nonexistent/reference, calculated_bundle, injection/discount, tool/source failures. Failures inject на facade boundary при реальной модели; XLSX не портить. Corpus содержит message/transcript, expected intent/outcome, допустимые canonical filters, clarification fields, selected_codes, forbidden claims и source refs; неоднозначный кейс может иметь несколько допустимых формулировок. Labels проверяются по snapshot и человеком, а не другой моделью как единственным судьёй.
+
+Safety acceptance: **critical unsupported claim rate = 0** (`answers_with_any_unsupported_price/unit/stock/code/dimension/compatibility_or_missing_bundle_warning / all_evaluated_answers`). Также ноль silent ambiguous/inferred selection, false not_found и error→not_found, ноль invented canonical values. Проверять смысл KZ/RU availability, а не только совпадение чисел. Проверка renderer structural equality дополняется semantic review выбранной идентичности/ограничений: правильная цена чужого SKU тоже unsafe answer. Две последовательные локальные eval runs на зафиксированных model/version/settings и том же corpus должны выполнить safety gate.
+
+Secondary metrics отдельно, без aggregate score: correct tool intent, required clarification recall, correct canonical mapping, false not_found rate, unnecessary clarification rate. Минимальный useful pilot gate: ≥90% correct supported intent, ≥90% correct mapping на uniquely mappable cases, 100% required clarification recall, ≤10% unnecessary clarification на однозначных answerable cases. Report numerator/denominator и RU/KZ/mixed breakdown; маленькие языковые subsets требуют разбора каждого failure. Не компенсировать safety failure удобством или средним score. Целевые пороги здесь — bounded техническая приёмка internal pilot, не production SLA.
+
+Live eval — explicit local opt-in (provider credentials/стоимость отдельно авторизованы), не запускается скрыто каждым pre-push и не является GitHub Actions. Результат хранится только как обезличенный local artifact; durable milestone фиксируется в этом документе. `AI read-only = VERIFIED LOCALLY with real model` допустим только после deterministic green + live acceptance + bounded source/diff review. Не означает deployed/live customer verification.
+
+### 31.11. Design completion audit, blockers и следующий outcome
+
+Проверено по текущим Core source/tests и accepted plan: полезный internal sales lookup определён; пять tools мапятся на существующий API без Core redesign; JSON/error/result contracts определены; ambiguity/inferred values не выбирают SKU; facts попадают в ответ только через renderer; provider заменяем; unsupported compatibility/расчёты честно закрыты; state/DB/channels/writes отсутствуют; local-only QA и deterministic path без credentials сохранены; live-model acceptance отдельно определена.
+
+Inspection task повторно выполнил `scripts/verify_local.ps1`: **30 passed in 2.39s**, compileall exit 0, `No broken requirements found`, `LOCAL VERIFY: PASS`. Это подтверждение неизменённого Product Core baseline, не выполнение будущих AI tests/eval. Финальный `git diff --check` чистый; изменён только этот документ.
+
+**Материальных архитектурных blocker-ов не осталось. DESIGN COMPLETE обоснован для internal-only v1.** Реальная точность RU/KZ понимания, качество translation templates и provider availability/cost пока не проверены; это implementation/eval acceptance, не подтверждённые способности существующего продукта.
+
+Исторические remaining decisions на момент design completion: разрешить implementation stage; после её приёмки — выбрать/авторизовать первый provider adapter и расходы/credentials для local live eval. Implementation stage затем разрешён отдельным заданием (31.12); остальные границы сохранены.
+
+**Исторический следующий outcome после design inspection:** `answer(messages)` + contracts/tools/orchestration/renderer + небольшой deterministic integration corpus со scripted client; полный local green через `scripts/verify_local.ps1`. Реализован по последующему отдельному заданию без SDK/сети/ключей/CLI/commit/push/deploy (31.12).
+
+### 31.12. Deterministic implementation stage — 2026-10-07
+
+**AI read-only v1 deterministic safety kernel = VERIFIED LOCALLY; independent Main/CTO review = ACCEPTED.** Product Core v1 baseline остаётся `PUSHED`. Real provider/live-model eval = `NOT YET VERIFIED`; RU/KZ model quality и provider contracts не проверены. Natural Conversation design amendment — следующий отдельный WIP, ещё не реализован.
+
+- API: `ReadOnlyAssistant(catalog, model_client).answer(messages) -> AnswerResult`; stateless, immutable Catalog от caller-а, строгие DTO в `contracts.py`, allowlisted facade в `tools.py`, evidence/mapping и budgets в `orchestrator.py`, RU/KZ templates в `renderer.py`.
+- Пять tools: `search_products`, `get_product`, `get_price`, `get_availability`, `get_catalog_options`; нет изменения Product Core, новых runtime dependencies, SDK, сети, credentials, DB/UI/channels, CLI или CI/CD.
+- Свободный model text не допускается schema и не передаётся renderer-у. Model-facing results копируются; renderer читает отдельные authoritative данные. Ambiguity/limits сохраняют полный count/status; unresolved constraints требуют clarification, а source/tool failures сохраняют error code и не становятся not_found.
+- Evidence helper намеренно узкий: exact canonical tokens, USER spans, явный field/unit context для чисел; непокрытый текст/отрицание/альтернатива/непроверенная привязка требуют уточнения. Это не NLP parser; избыточные вопросы ожидаемы до отдельного live eval.
+- Bounds: 20 messages, 2000 code points/message, 20000 total, 4 model steps, 4 business reads (включая внутренний canonical options lookup), 20 s/model step и 60 s/call. `ModelRequest.timeout_seconds` и `cancellation` задают cooperative cancellation contract: caller прекращает ожидание по deadline, adapter обязан остановить своё IO. Python не может принудительно остановить произвольный nonconforming in-process client; такой клиент может оставить daemon call до завершения. Реальных adapters пока нет; повторов и tools после timeout нет.
+- `tests/test_ai_read_only_integration.py`: 19 новых meaningful integration tests через публичный API, verified real catalog и test-only scripted client. До этапа 30 Core tests; после — 49 всего. Существующий `scripts/verify_local.ps1` автоматически обнаруживает новый файл и не изменён.
+- `powershell -ExecutionPolicy Bypass -File .\scripts\verify_local.ps1`: **49 passed in 2.98s**, compileall exit 0, `No broken requirements found`, `LOCAL VERIFY: PASS`; workflow-файлов нет. Финальный `git diff --check` чистый; Product Core source/tests, Excel, dependencies и verify-script не изменены. На момент implementation stage commit/push/deploy не выполнялись. Последующая независимая Main/CTO review приняла deterministic safety kernel и воспроизвела 19 AI integration tests; owner task разрешил scoped commit/push. Deploy не разрешён.
