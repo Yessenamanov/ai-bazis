@@ -1,0 +1,10 @@
+.venv/
+.tools/
+.tmp/
+.git/
+__pycache__/
+.pytest_cache/
+data/
+*.zip
+*.xlsx
+REVIEW_EVIDENCE.txt

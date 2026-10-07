@@ -1,0 +1,14 @@
+.venv/
+.tools/
+graphify-out/
+.tmp/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.env.*
+!.env.example
+~$*.xlsx
+
+REVIEW_EVIDENCE.txt
+AI_BAZIS_PRODUCT_CORE_REVIEW*.zip
