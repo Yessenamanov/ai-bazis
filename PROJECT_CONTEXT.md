@@ -4,7 +4,7 @@
 
 **Project:** AI БАЗИС  
 **Updated:** 2026-10-07  
-**Phase:** DISCOVERY / PRE-DESIGN overall; Product Core v1 = `VERIFIED LOCALLY`; принятая Main/CTO corrective восстановлена, local-only QA cleanup применён.  
+**Phase:** DISCOVERY / PRE-DESIGN overall; Product Core v1 baseline = `PUSHED`; принятая corrective и local-only QA проверены локально, baseline опубликован в dedicated GitHub repository.  
 **Current WIP:** Product Core v1 corrective и local-only QA завершены до `VERIFIED LOCALLY`. Следующий WIP не открыт; AI read-only не начат.  
 **Canonical principle:** сначала нормальные проверяемые данные, потом AI.
 
@@ -1183,4 +1183,14 @@ Git hook не обязателен: явный скрипт проще восп�
 - `compileall -q src` завершился с exit 0; `pip check`: `No broken requirements found`; local gate: `LOCAL VERIFY: PASS`.
 - Реальный каталог: **592 unique = 585 product / 6 calculated_bundle / 1 reference**. Утверждённый SHA-256 Excel неизменён. Все 32 отдельно подписанные и 77 парных profsheet widths проверены.
 - `.github/workflows/` отсутствует. Активных Git hooks и других project automation configs не обнаружено. Локальные review ZIP и `REVIEW_EVIDENCE.txt` исключены из Git; сохранены как локальные исходные evidence, не canonical truth.
-- Commit/push/deploy не выполнялись. Репозиторий по-прежнему без HEAD. Следующий WIP не открыт.
+- На момент завершения QA cleanup commit/push/deploy не выполнялись; последующий разрешённый Git baseline зафиксирован ниже. Следующий WIP не открыт.
+
+
+### 30.5. Git baseline — 2026-10-07
+
+- Owner явно разрешил scoped commit/push в единственный dedicated origin: `https://github.com/Yessenamanov/ai-bazis.git`.
+- Initial baseline commit: `94d281166bd09b522ecd1e74cef2d3f51f0c96fe` — `feat: verify Product Core v1`; ветка `main`, upstream `origin/main`.
+- Переходы `VERIFIED LOCALLY → COMMITTED → PUSHED` подтверждены: первый push успешен, `git ls-remote origin refs/heads/main` вернул SHA baseline commit.
+- Перед первым push local gate: **30 passed in 3.10s**, compileall exit 0, pip check без конфликтов. Перед каждым следующим push gate обязателен снова.
+- Verified Excel QA snapshot включён согласно существующей policy; временные review ZIP/evidence, окружение и caches остаются ignored/local-only.
+- Этот документационный follow-up фиксирует подтверждённый baseline push; не заявляет свой собственный SHA заранее. GitHub Actions/CI-CD не добавлены. Deploy и AI read-only не выполнялись; следующий WIP не открыт.
