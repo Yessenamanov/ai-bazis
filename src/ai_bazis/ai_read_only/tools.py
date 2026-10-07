@@ -97,6 +97,7 @@ def _error(code, issues=()):
 class ReadOnlyTools:
     def __init__(self, catalog):
         self.catalog = catalog
+        self._option_results = {}
 
     def validate(self, name, arguments) -> tuple[dict, int, tuple[str, ...]]:
         """Validate an action without touching Core or interpreting user evidence."""
@@ -137,6 +138,7 @@ class ReadOnlyTools:
         try:
             if name == "get_catalog_options":
                 options = self.catalog.get_catalog_options(**filters)
+                self._option_results[tuple(sorted(filters.items()))] = options
                 result = options.result
                 values = {field: list(options.values[field][:limit]) for field in fields}
                 totals = {field: len(options.values[field]) for field in fields}
