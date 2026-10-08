@@ -82,7 +82,7 @@ CARRIER = re.compile(
     r"(?<!\w)(?:цена|цену|стоимость|сколько стоит|покажи|найди|товар|товара|"
     r"наличие|есть|в наличии|характеристики|пожалуйста|здравствуйте|привет|"
     r"профиль|толщина|длина|ширина|рабочая ширина|полная ширина|площадь|упаковка|"
-    r"мм|м²|м2|м|шт|бағасы|баға|қанша тұрады|бар ма|мәртебесі|сәлем|сәлеметсіз бе|"
+    r"мм|м²|м2|м|шт|бағасы|баға|қанша тұрады|қанша|бар ма|мәртебесі|сәлем|сәлеметсіз бе|"
     r"тауар|көрсет|қалыңдығы|қолжетімділігі)(?!\w)", re.IGNORECASE)
 NUMERIC_CONTEXT = {
     "thickness": r"(?:толщина|қалыңдығы)\s*[:=]?\s*{value}\s*мм",
@@ -94,6 +94,16 @@ NUMERIC_CONTEXT = {
     "pack_qty": r"упаковка\s*[:=]?\s*{value}\s*шт",
 }
 NEGATION = re.compile(r"(?<!\w)(?:не|нет|не нужен|кроме|или|либо|емес|немесе)(?!\w)", re.I)
+# Bounded numeric evidence, not language interpretation or response templates.
+# A standalone contrast clause may confirm thickness only against an explicit SKU.
+_DECIMAL_TOKEN = r"\d+(?:[.,]\d+)?(?!\w|[.,]\d)"
+THICKNESS_CONTRAST = re.compile(
+    r"(?:^|[,;](?=\s))\s*(?:"
+    r"(?:мне\s+именно|(?:мне\s+)?нужна)\s+(?P<ru_positive>" + _DECIMAL_TOKEN + r")"
+    r"(?:\s*мм)?\s*,\s*не\s+(?:округляйте\s+до\s+)?(?P<ru_negative>" + _DECIMAL_TOKEN + r")(?:\s*мм)?|"
+    r"(?P<kk_positive>" + _DECIMAL_TOKEN + r")(?:\s*мм)?\s+керек\s*,\s*"
+    r"(?P<kk_negative>" + _DECIMAL_TOKEN + r")(?:\s*мм)?\s+емес"
+    r")(?=\s*(?:$|[,;.!?]))", re.I)
 UNSUPPORTED = re.compile(r"совместим|подойд[её]т|совместимость|үйлес|скидк|оплат|рассчита|посчитай", re.I)
 
 
@@ -529,10 +539,11 @@ class ReadOnlyAssistant:
                     executions += 1
                     trace.calls.append({"state": "executed", "name": "get_catalog_options",
                                         "purpose": "mapping", "status": "found"})
-                for parameter in proposal.parameters:
+                # Code evidence can anchor a numeric contrast, regardless of proposal order.
+                for parameter in sorted(proposal.parameters, key=lambda p: p.field != "code"):
                     if parameter.field not in tuple(IDENTITY_FIELDS) + ("code",):
                         raise ProposalError("Unknown identity field")
-                    accepted_spans, value = self._evidence(parameter, transcript, canonical or {})
+                    accepted_spans, value = self._evidence(parameter, transcript, canonical or {}, validated.get("code"))
                     if parameter.field in validated and _normalized(parameter.field, validated[parameter.field]) != _normalized(parameter.field, value):
                         # A narrowly recognized, explicit request to change this exact evidenced field
                         # can issue a replace question; it cannot change a filter before confirmation.
@@ -555,6 +566,26 @@ class ReadOnlyAssistant:
                                              "spans": [{"message_index": i, "start": s, "end": e} for i, s, e in accepted_spans]})
                     if parameter.field == "code":
                         permitted_codes.add(key(value))
+
+                # Preserve positive thickness as USER evidence; rejected alternatives
+                # never become filters. Only exact reviewed clause spans are consumed.
+                if "code" in validated:
+                    for i, message in enumerate(transcript):
+                        if message.role != "user":
+                            continue
+                        for match, positive, value in self._thickness_contrasts(message.content, validated["code"]):
+                            if "thickness" in validated and number(validated["thickness"]) != number(value):
+                                raise EvidenceProblem("thickness", "conflicting")
+                            validated["thickness"] = value
+                            span = EvidenceSpan(i, *match.span(positive), match.group(positive))
+                            entry = UserEvidence("thickness", value, (span,), tuple(
+                                (ref["source_version"], ref["source_sheet"], ref["as_of"]) for ref in provenance))
+                            if entry not in ledger:
+                                ledger += (entry,)
+                                trace.parameters.append({"field": "thickness", "provenance": "explicit",
+                                    "mapping": {"status": "matched", "canonical_value": value},
+                                    "spans": [{"message_index": i, "start": span.start, "end": span.end}]})
+                            covered.setdefault(i, set()).update(range(match.start(), match.end()))
 
                 answer_fields = requested_answer_fields(transcript[-1].content, validated)
                 if set(proposal.answer_fields) - set(answer_fields):
@@ -645,7 +676,26 @@ class ReadOnlyAssistant:
         except Exception:
             return done("cannot_answer", reason="internal_failure", code="tool_error")
 
-    def _evidence(self, parameter, messages, options):
+    def _thickness_contrasts(self, text, code):
+        records = [p for p in self.catalog.records if key(p.code) == key(code) and p.record_type != "reference"]
+        if len(records) != 1 or records[0].thickness is None:
+            return ()
+        # Unlabelled numeric contrast cannot prove which geometry the user means
+        # when another geometry field is mentioned, even across carrier phrases.
+        other_geometry = "|".join(ANSWER_TERMS[f] for f in NUMBER_FIELDS if f != "thickness")
+        if re.search(r"(?<!\w)(?:" + other_geometry + r")(?!\w)", text, re.I):
+            return ()
+        if re.search(r"(?<!\w)(?:м²|м2|м|шт)(?!\w)", text, re.I):
+            return ()
+        accepted = []
+        for match in THICKNESS_CONTRAST.finditer(text):
+            positive, negative = ("ru_positive", "ru_negative") if match.group("ru_positive") else ("kk_positive", "kk_negative")
+            wanted, rejected = number(match.group(positive)), number(match.group(negative))
+            if wanted == records[0].thickness and rejected > 0 and rejected != wanted:
+                accepted.append((match, positive, str(records[0].thickness)))
+        return tuple(accepted)
+
+    def _evidence(self, parameter, messages, options, selected_code=None):
         field = parameter.field
         mapping = parameter.mapping
         if parameter.provenance != "explicit":
@@ -698,11 +748,20 @@ class ReadOnlyAssistant:
             start, end = span.start + hit.start(), span.start + hit.end()
             if (start and message.content[start-1].isalnum()) or (end < len(message.content) and message.content[end].isalnum()):
                 raise EvidenceProblem(field, "inferred")
-            if NEGATION.search(message.content):
+            contrasts = self._thickness_contrasts(message.content, canonical if field == "code" else selected_code) if field == "code" or selected_code else ()
+            remaining = message.content
+            for match, _, _ in reversed(contrasts):
+                remaining = remaining[:match.start()] + " " * (match.end()-match.start()) + remaining[match.end():]
+            if NEGATION.search(remaining):
+                raise EvidenceProblem(field, "conflicting")
+            if any(match.start() <= start < match.end() and not
+                   (field == "thickness" and match.start(positive) == start and match.end(positive) == end)
+                   for match, positive, _ in contrasts):
                 raise EvidenceProblem(field, "conflicting")
             if field in NUMBER_FIELDS:
                 pattern = NUMERIC_CONTEXT[field].format(value=re.escape(raw))
-                if not any(m.start() <= start and m.end() >= end for m in re.finditer(pattern, message.content, re.I)):
+                in_contrast = field == "thickness" and any(match.span(positive) == (start, end) for match, positive, _ in contrasts)
+                if not in_contrast and not any(m.start() <= start and m.end() >= end for m in re.finditer(pattern, message.content, re.I)):
                     raise EvidenceProblem(field, "inferred")
             spans.append((span.message_index, start, end))
         return spans, canonical

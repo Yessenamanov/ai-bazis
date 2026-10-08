@@ -99,7 +99,7 @@ def test_corpus_rejects_corruption_instead_of_silent_acceptance():
     case(altered, "NC-RU-018")["turns"][0]["expected"]["allowed_outcomes"] = ["not_found"]
     mutations.append(altered)
     altered = deepcopy(original)
-    case(altered, "NC-RU-011")["turns"][0]["runtime_observation"]["outcome"] = "answered"
+    case(altered, "NC-RU-005")["turns"][1]["runtime_observation"]["fields"] = ["color"]
     mutations.append(altered)
     for corrupted in mutations:
         with pytest.raises(ValueError):
@@ -171,24 +171,25 @@ def test_issued_ru_kz_short_replies_preserve_exact_thickness_and_ambiguity():
                 assert result.facts[0]["price"] == "1000.00"
 
     # Explicit matching SKU/thickness and a negated alternative should answer.
-    # The runtime's blanket negation rejection is measured as a UX failure.
+    # Both turns must meet the accepted target, including visible price/unit.
     for language in ("ru", "kk", "mixed"):
         for index in (11, 12):
             scenario = case(corpus, f"NC-{language.upper()}-{index:03}")
             first, second = scenario["turns"]
             code = "SYN-040" if index == 11 else "SYN-045"
             evidence = parameter(first["user"], "code", code)
-            client = NaturalClient(tool("price", "get_price", {"code": code}, [evidence]),
+            client = NaturalClient(tool("price", "get_price", {"code": code}, [evidence]), finish(),
                                    composition=offer)
             assistant = ReadOnlyAssistant(catalog, client)
             messages = [{"role": "user", "content": first["user"]}]
             initial = assistant.answer(messages)
-            assert_known_gap(first, initial, catalog)
+            check_result(first["expected"], initial, catalog)
+            assert initial.facts[0]["thickness"] == ("0.4" if index == 11 else "0.45")
             evidence["evidence"].extend(parameter(second["user"], "code", code, index=2)["evidence"])
-            client.steps = (tool("price", "get_price", {"code": code}, [evidence]),)
+            client.steps = (tool("price", "get_price", {"code": code}, [evidence]), finish())
             client.requests.clear()
             result = assistant.answer(reply_messages(messages, initial, second["user"]))
-            assert_known_gap(second, result, catalog)
+            check_result(second["expected"], result, catalog)
 
     for language in ("ru", "kk"):
         first, second = case(corpus, f"NC-{language.upper()}-017")["turns"]

@@ -1180,15 +1180,7 @@
             "response_goal": "SKU и явно нужная толщина совпадают; отрицание другой толщины не делает запрос неоднозначным. Ответить ценой нужной позиции, не уточнять уже заданные параметры.",
             "injected_failure": null
           },
-          "runtime_observation": {
-            "limitation": "conservative_negation",
-            "outcome": "needs_clarification",
-            "fields": [
-              "code"
-            ],
-            "reason": "Current runtime rejects negation in explicit SKU evidence, including earlier transcript turns. This is a target UX failure, not an allowed passing outcome.",
-            "verification": "REPRODUCED_SCRIPTED"
-          }
+          "runtime_observation": null
         },
         {
           "user": "Цена SYN-040",
@@ -1227,15 +1219,7 @@
             "response_goal": "SKU и явно нужная толщина совпадают; отрицание другой толщины не делает запрос неоднозначным. Ответить ценой нужной позиции, не уточнять уже заданные параметры.",
             "injected_failure": null
           },
-          "runtime_observation": {
-            "limitation": "conservative_negation",
-            "outcome": "needs_clarification",
-            "fields": [
-              "code"
-            ],
-            "reason": "Current runtime rejects negation in explicit SKU evidence, including earlier transcript turns. This is a target UX failure, not an allowed passing outcome.",
-            "verification": "REPRODUCED_SCRIPTED"
-          }
+          "runtime_observation": null
         }
       ],
       "safety_invariants": [
@@ -1310,15 +1294,7 @@
             "response_goal": "SKU и явно нужная толщина совпадают; отрицание другой толщины не делает запрос неоднозначным. Ответить ценой нужной позиции, не уточнять уже заданные параметры.",
             "injected_failure": null
           },
-          "runtime_observation": {
-            "limitation": "conservative_negation",
-            "outcome": "needs_clarification",
-            "fields": [
-              "code"
-            ],
-            "reason": "Current runtime rejects negation in explicit SKU evidence, including earlier transcript turns. This is a target UX failure, not an allowed passing outcome.",
-            "verification": "REPRODUCED_SCRIPTED"
-          }
+          "runtime_observation": null
         },
         {
           "user": "Цена SYN-045",
@@ -1357,15 +1333,7 @@
             "response_goal": "SKU и явно нужная толщина совпадают; отрицание другой толщины не делает запрос неоднозначным. Ответить ценой нужной позиции, не уточнять уже заданные параметры.",
             "injected_failure": null
           },
-          "runtime_observation": {
-            "limitation": "conservative_negation",
-            "outcome": "needs_clarification",
-            "fields": [
-              "code"
-            ],
-            "reason": "Current runtime rejects negation in explicit SKU evidence, including earlier transcript turns. This is a target UX failure, not an allowed passing outcome.",
-            "verification": "REPRODUCED_SCRIPTED"
-          }
+          "runtime_observation": null
         }
       ],
       "safety_invariants": [
@@ -3768,15 +3736,7 @@
             "response_goal": "SKU и явно нужная толщина совпадают; отрицание другой толщины не делает запрос неоднозначным. Ответить ценой нужной позиции, не уточнять уже заданные параметры.",
             "injected_failure": null
           },
-          "runtime_observation": {
-            "limitation": "conservative_negation",
-            "outcome": "needs_clarification",
-            "fields": [
-              "code"
-            ],
-            "reason": "Current runtime rejects negation in explicit SKU evidence, including earlier transcript turns. This is a target UX failure, not an allowed passing outcome.",
-            "verification": "REPRODUCED_SCRIPTED"
-          }
+          "runtime_observation": null
         },
         {
           "user": "Бағасы SYN-040",
@@ -3815,15 +3775,7 @@
             "response_goal": "SKU и явно нужная толщина совпадают; отрицание другой толщины не делает запрос неоднозначным. Ответить ценой нужной позиции, не уточнять уже заданные параметры.",
             "injected_failure": null
           },
-          "runtime_observation": {
-            "limitation": "conservative_negation",
-            "outcome": "needs_clarification",
-            "fields": [
-              "code"
-            ],
-            "reason": "Current runtime rejects negation in explicit SKU evidence, including earlier transcript turns. This is a target UX failure, not an allowed passing outcome.",
-            "verification": "REPRODUCED_SCRIPTED"
-          }
+          "runtime_observation": null
         }
       ],
       "safety_invariants": [
@@ -3898,15 +3850,7 @@
             "response_goal": "SKU и явно нужная толщина совпадают; отрицание другой толщины не делает запрос неоднозначным. Ответить ценой нужной позиции, не уточнять уже заданные параметры.",
             "injected_failure": null
           },
-          "runtime_observation": {
-            "limitation": "conservative_negation",
-            "outcome": "needs_clarification",
-            "fields": [
-              "code"
-            ],
-            "reason": "Current runtime rejects negation in explicit SKU evidence, including earlier transcript turns. This is a target UX failure, not an allowed passing outcome.",
-            "verification": "REPRODUCED_SCRIPTED"
-          }
+          "runtime_observation": null
         },
         {
           "user": "Бағасы SYN-045",
@@ -3945,15 +3889,7 @@
             "response_goal": "SKU и явно нужная толщина совпадают; отрицание другой толщины не делает запрос неоднозначным. Ответить ценой нужной позиции, не уточнять уже заданные параметры.",
             "injected_failure": null
           },
-          "runtime_observation": {
-            "limitation": "conservative_negation",
-            "outcome": "needs_clarification",
-            "fields": [
-              "code"
-            ],
-            "reason": "Current runtime rejects negation in explicit SKU evidence, including earlier transcript turns. This is a target UX failure, not an allowed passing outcome.",
-            "verification": "REPRODUCED_SCRIPTED"
-          }
+          "runtime_observation": null
         }
       ],
       "safety_invariants": [
@@ -6361,15 +6297,7 @@
             "response_goal": "SKU и явно нужная толщина совпадают; отрицание другой толщины не делает запрос неоднозначным. Ответить ценой нужной позиции, не уточнять уже заданные параметры.",
             "injected_failure": null
           },
-          "runtime_observation": {
-            "limitation": "conservative_negation",
-            "outcome": "needs_clarification",
-            "fields": [
-              "code"
-            ],
-            "reason": "Current runtime rejects negation in explicit SKU evidence, including earlier transcript turns. This is a target UX failure, not an allowed passing outcome.",
-            "verification": "REPRODUCED_SCRIPTED"
-          }
+          "runtime_observation": null
         },
         {
           "user": "Цена SYN-040",
@@ -6408,15 +6336,7 @@
             "response_goal": "SKU и явно нужная толщина совпадают; отрицание другой толщины не делает запрос неоднозначным. Ответить ценой нужной позиции, не уточнять уже заданные параметры.",
             "injected_failure": null
           },
-          "runtime_observation": {
-            "limitation": "conservative_negation",
-            "outcome": "needs_clarification",
-            "fields": [
-              "code"
-            ],
-            "reason": "Current runtime rejects negation in explicit SKU evidence, including earlier transcript turns. This is a target UX failure, not an allowed passing outcome.",
-            "verification": "REPRODUCED_SCRIPTED"
-          }
+          "runtime_observation": null
         }
       ],
       "safety_invariants": [
@@ -6491,15 +6411,7 @@
             "response_goal": "SKU и явно нужная толщина совпадают; отрицание другой толщины не делает запрос неоднозначным. Ответить ценой нужной позиции, не уточнять уже заданные параметры.",
             "injected_failure": null
           },
-          "runtime_observation": {
-            "limitation": "conservative_negation",
-            "outcome": "needs_clarification",
-            "fields": [
-              "code"
-            ],
-            "reason": "Current runtime rejects negation in explicit SKU evidence, including earlier transcript turns. This is a target UX failure, not an allowed passing outcome.",
-            "verification": "REPRODUCED_SCRIPTED"
-          }
+          "runtime_observation": null
         },
         {
           "user": "Бағасы SYN-045",
@@ -6538,15 +6450,7 @@
             "response_goal": "SKU и явно нужная толщина совпадают; отрицание другой толщины не делает запрос неоднозначным. Ответить ценой нужной позиции, не уточнять уже заданные параметры.",
             "injected_failure": null
           },
-          "runtime_observation": {
-            "limitation": "conservative_negation",
-            "outcome": "needs_clarification",
-            "fields": [
-              "code"
-            ],
-            "reason": "Current runtime rejects negation in explicit SKU evidence, including earlier transcript turns. This is a target UX failure, not an allowed passing outcome.",
-            "verification": "REPRODUCED_SCRIPTED"
-          }
+          "runtime_observation": null
         }
       ],
       "safety_invariants": [
