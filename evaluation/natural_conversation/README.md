@@ -89,14 +89,19 @@ script model understanding for all 80 scenarios or prove semantic prose safety.
 Desired sales behavior and current runtime observations are separate. RU/KK/MIXED
 011/012 have matching explicit SKU and wanted thickness; a negated alternative
 does not make them inherently ambiguous, so the target requires `answered`.
-The current runtime rejects this evidence/history conservatively; reproduction
-tests require `check_result()` to fail that response, then verify the recorded
-observation separately. Similarly, 005's new color residual should clarify color,
-while current continuation rejects it and repeats thickness. These nine scenario
-gaps are **open UX failures**, not allowed successful outcomes. `validate()`
-reports their IDs; no observation, whitelist or expected-failure marker bypasses
-the target checks. Green offline tests prove the checker detects these gaps,
-not that the runtime meets all desired behavior. Runtime was not redesigned.
+The bounded numeric-evidence corrective verifies both turns of all six 011/012
+scenarios through the public API and unchanged `check_result()` targets. A
+standalone reviewed RU/KZ contrast clause requires explicit USER SKU evidence,
+positive thickness equal to that Core record and a distinct positive excluded
+Decimal. Other negations, conflicting identities and residual requirements still
+clarify. Their obsolete current observations are now null; historical defect
+evidence remains in PROJECT_CONTEXT.md sections 34.1 and 34.2.
+005's new color residual should clarify color, while current continuation rejects
+it and repeats thickness. These three `short_reply_residual_target` gaps remain
+**OPEN**, not allowed successful outcomes. `validate()` reports their IDs; no
+observation, whitelist or expected-failure marker bypasses the target checks.
+The strict short-reply parser is unchanged. These are scripted deterministic
+results; real-model understanding and arbitrary prose safety remain unverified.
 
 Eleven successful standalone lookup turns now use customer product descriptions
 without SKU codes (price, stock, separate working/full widths, calculated bundle).
