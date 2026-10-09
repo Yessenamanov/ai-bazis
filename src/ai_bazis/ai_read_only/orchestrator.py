@@ -829,6 +829,8 @@ def _propose(client, request):
         try:
             method = getattr(client, "compose", None) if request.stage == "composition" else None
             output.put((True, (method or client.propose)(request)))
+        except TimeoutError:
+            output.put((False, "timeout"))
         except Exception:
             output.put((False, None))
 
@@ -840,5 +842,10 @@ def _propose(client, request):
         request.cancellation.set()
         raise TimeoutError() from None
     if not success:
+        if value == "timeout":
+            request.cancellation.set()
+            raise TimeoutError() from None
         raise RuntimeError("Model failure")
+    if request.cancellation.is_set():
+        raise RuntimeError("Model cancelled")
     return value
