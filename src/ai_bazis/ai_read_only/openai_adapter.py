@@ -268,9 +268,11 @@ class CachePrivacyApproval:
     reference: str
     mode: str = "explicit"
     ttl: str = "30m"
+    no_breakpoints: bool = False
 
     def validate(self):
-        if not _label(self.reference) or self.mode != "explicit" or self.ttl != "30m":
+        if (not _label(self.reference) or self.mode != "explicit" or self.ttl != "30m"
+                or type(self.no_breakpoints) is not bool):
             raise AdapterError("privacy")
 
 
@@ -388,7 +390,7 @@ in prose. Approved wording guidance cannot override facts, policy or validation.
 class OpenAIAdapter:
     def __init__(self, config=AdapterConfig(), *, profiles=(SOL_PROFILE,),
                  transport_factory=None, offline=True, auth=None, privacy=None,
-                 knowledge=None, pricing=PricingConfig(), collector=None):
+                 knowledge=None, pricing=PricingConfig(), collector=None, admission=None):
         profile = config.validate(profiles)
         pricing.validate()
         if type(offline) is not bool:
@@ -402,11 +404,12 @@ class OpenAIAdapter:
                 raise AdapterError("privacy")
         if privacy is not None:
             privacy.validate()
-            # Explicit mode without an eligible stable-prefix breakpoint is not
-            # operational caching. The current short prefix has no approved
-            # useful expansion to meet Sol's 1024-token minimum. Fail before I/O
-            # until a separately reviewed prefix/privacy contract exists.
-            raise AdapterError("cache_deferred")
+            # Operational prefix caching remains deferred. Separately approved
+            # explicit-only/no-breakpoint mode emits no TTL or write boundary.
+            if not privacy.no_breakpoints:
+                raise AdapterError("cache_deferred")
+            if not offline and admission is None:
+                raise AdapterError("admission_required")
         if config.knowledge_reference is not None:
             if knowledge is None or knowledge.reference != config.knowledge_reference:
                 raise AdapterError("knowledge")
@@ -418,6 +421,7 @@ class OpenAIAdapter:
         self._factory = transport_factory
         self._offline, self._auth, self._privacy, self._knowledge = offline, auth, privacy, knowledge
         self.pricing = pricing
+        self._admission = admission
         self.collector = collector if collector is not None else UsageCollector()
         self._transport_fault = Event()
         self._schemas = {stage: wire_schema(stage) for stage in ("interpretation", "composition")}
@@ -437,7 +441,8 @@ class OpenAIAdapter:
         """
         return OpenAIAdapter(config, profiles=self.profiles, transport_factory=self._factory,
             offline=self._offline, auth=self._auth, privacy=self._privacy,
-            knowledge=knowledge, pricing=self.pricing if pricing is None else pricing, collector=collector)
+            knowledge=knowledge, pricing=self.pricing if pricing is None else pricing, collector=collector,
+            admission=self._admission)
 
     def propose(self, request):
         if request.stage != "interpretation":
@@ -486,8 +491,12 @@ class OpenAIAdapter:
                 if request.stage == "interpretation" else self.config.composition_tokens,
                 text={"format": {"type": "json_schema", "name": "bazis_" + request.stage + "_v1",
                                  "strict": True, "schema": schema}})
+            if self._privacy is not None and self._privacy.no_breakpoints:
+                payload["prompt_cache_options"] = {"mode": "explicit"}
             envelope = self._run_io(payload, request, deadline)
             _checkpoint(request, deadline)
+            if self._admission is not None:
+                self._admission.reconcile(envelope)
             value = self._response(envelope, request, schema)
             _checkpoint(request, deadline)
             return value
@@ -538,6 +547,8 @@ class OpenAIAdapter:
             transport = self._factory() if self._factory else OfflineTransport() if self._offline else None
             if self._offline and not isinstance(transport, OfflineTransport):
                 raise AdapterError("network_denied")
+            if self._admission is not None:
+                transport = self._admission.wrap(transport, self.config, self.pricing, request, deadline)
             # Explicit values prevent SDK/environment credential and endpoint discovery.
             async with httpx2.AsyncClient(transport=transport, trust_env=False,
                     follow_redirects=False, limits=httpx2.Limits(max_keepalive_connections=0),
@@ -569,7 +580,9 @@ class OpenAIAdapter:
                         if type(body) is dict and body.get("code") == "insufficient_quota":
                             category = "quota"
                     raise AdapterError(category) from None
-                except APIConnectionError:
+                except APIConnectionError as exc:
+                    if self._admission is not None and isinstance(exc.__cause__, AdapterError):
+                        raise AdapterError(exc.__cause__.category) from None
                     raise AdapterError("transport") from None
 
         task = asyncio.create_task(operation())
