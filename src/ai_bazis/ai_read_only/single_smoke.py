@@ -18,7 +18,7 @@ import httpx2
 from .contracts import Message, ModelRequest
 from .openai_adapter import (
     AdapterConfig, AdapterError, CachePrivacyApproval, OpenAIAdapter,
-    RuntimeAuth, SOL_STANDARD_PRICING, _checkpoint, _json, _label,
+    PricingConfig, RuntimeAuth, _checkpoint, _json, _label,
 )
 
 RESERVATION = Decimal("0.08096")
@@ -26,9 +26,20 @@ ALLOWANCE = Decimal("0.10")
 INPUT_CAP = 16000
 VISIBLE_BYTES = 13952
 OUTPUT_CAP = 4096
-PRICING_VERSION = SOL_STANDARD_PRICING.version
+# Smoke approval is independent of adapter defaults and the shared pricing
+# instance. Updating either cannot redefine these reviewed admission values.
+PRICING_VERSION = "openai-standard-usd-2026-10-09"
+_APPROVED_PRICING_VALUES = (
+    "gpt-6.1-sol", Decimal("2"), Decimal("0.10"), Decimal("2.50"), Decimal("10"),
+)
 # One path for every invocation from this checkout, independent of cwd/options.
 LEDGER = Path(__file__).resolve().parents[3] / ".tmp" / "single_smoke" / "admission.json"
+
+
+def _approved_pricing():
+    # Fresh value object, all fields explicit: no second mutable rate authority
+    # and no duplicate accounting formula. The reviewed tuple is immutable.
+    return PricingConfig(PRICING_VERSION, *_APPROVED_PRICING_VALUES)
 
 
 def today():
@@ -86,7 +97,7 @@ class SingleSmokeGuard:
             raise AdapterError("budget")
         if config != AdapterConfig() or stage != "interpretation":
             raise AdapterError("smoke_configuration")
-        if pricing != SOL_STANDARD_PRICING or pricing.version != PRICING_VERSION:
+        if pricing != _approved_pricing():
             raise AdapterError("stale_pricing")
         if (request.method != "POST" or str(request.url) != "https://api.openai.com/v1/responses"
                 or len(request.content) > VISIBLE_BYTES):
@@ -154,7 +165,7 @@ class SingleSmokeGuard:
             raise AdapterError("usage_bound")
         if envelope.get("status") not in ("completed", "incomplete", "failed", "cancelled"):
             raise AdapterError("usage_unknown")
-        cost = SOL_STANDARD_PRICING.cost_usd(i, 0, 0, o)
+        cost = _approved_pricing().cost_usd(i, 0, 0, o)
         state = {**self._state, "reserved_usd": "0", "actual_usd": str(cost),
                  "status": "terminal_usage_known", "input_tokens": i, "output_tokens": o}
         pending = self.ledger.with_suffix(".pending")

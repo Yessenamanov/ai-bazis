@@ -12,6 +12,7 @@ import pytest
 
 from ai_bazis.ai_read_only.openai_adapter import (
     AdapterConfig, AdapterError, CachePrivacyApproval, OpenAIAdapter, PricingConfig, RuntimeAuth,
+    SOL_STANDARD_PRICING,
 )
 from ai_bazis.ai_read_only.single_smoke import (
     ALLOWANCE, RESERVATION, SingleSmokeGuard, SmokeApproval, main, run_smoke, synthetic_request, today,
@@ -42,6 +43,77 @@ def setup(ledger, handler=lambda _: response(), approval=None, allowance=ALLOWAN
 
 def state(ledger):
     return json.loads(ledger.read_text())
+
+
+@pytest.fixture
+def mutate_shared_pricing():
+    """Deliberate frozen-instance violation, restored even after a RED assertion."""
+    original = vars(SOL_STANDARD_PRICING).copy()
+    def mutate(**changes):
+        for field, value in changes.items():
+            object.__setattr__(SOL_STANDARD_PRICING, field, value)
+    try:
+        yield mutate
+    finally:
+        for field, value in original.items():
+            object.__setattr__(SOL_STANDARD_PRICING, field, value)
+
+
+@pytest.mark.parametrize("field,value", [
+    ("input_per_million", Decimal("1")),
+    ("cache_read_per_million", Decimal("0.01")),
+    ("cache_write_per_million", Decimal("1")),
+    ("output_per_million", Decimal("1")),
+    ("version", "synthetic-unapproved"),
+    ("model", "synthetic-unapproved"),
+])
+def test_s1_shared_pricing_drift_rejected_without_spending_ledger(
+        tmp_path, mutate_shared_pricing, field, value):
+    mutate_shared_pricing(**{field: value})
+    ledger = tmp_path / "admission.json"
+    client, guard, calls, _ = setup(ledger, pricing=SOL_STANDARD_PRICING)
+    with pytest.raises(AdapterError, match="stale_pricing"):
+        client.propose(synthetic_request())
+    assert calls == [] and not ledger.exists() and not guard._claimed
+    assert guard._state is None and guard.cost is None
+    # The same guard still has its one send after rejected drift.
+    client = OpenAIAdapter(pricing=PricingConfig(), admission=guard,
+        privacy=CachePrivacyApproval("synthetic-approved", no_breakpoints=True),
+        transport_factory=lambda: MockHTTP(lambda _: response(), calls, []))
+    assert client.propose(synthetic_request()).intent == "clarify"
+    assert len(calls) == 1 and state(ledger)["attempts"] == 1
+
+
+@pytest.mark.parametrize("source", ["new_config", "changed_defaults"])
+def test_s1_unapproved_configuration_independent_of_shared_defaults(
+        tmp_path, monkeypatch, mutate_shared_pricing, source):
+    # Matching mutable defaults/global must not redefine the reviewed rates.
+    mutate_shared_pricing(output_per_million=Decimal("1"))
+    if source == "changed_defaults":
+        defaults = PricingConfig.__init__.__defaults__
+        monkeypatch.setattr(PricingConfig.__init__, "__defaults__", (*defaults[:-1], Decimal("1")))
+        pricing = PricingConfig()
+    else:
+        pricing = PricingConfig(output_per_million=Decimal("1"))
+    ledger = tmp_path / "admission.json"
+    client, guard, calls, _ = setup(ledger, pricing=pricing)
+    with pytest.raises(AdapterError, match="stale_pricing"):
+        client.propose(synthetic_request())
+    assert calls == [] and not ledger.exists() and not guard._claimed
+
+
+def test_s1_reconcile_approved_decimal_rates_after_shared_mutation(tmp_path, mutate_shared_pricing):
+    ledger = tmp_path / "admission.json"
+    client, guard, calls, _ = setup(ledger)
+    assert client.propose(synthetic_request()).intent == "clarify"
+    mutate_shared_pricing(input_per_million=Decimal("2"), output_per_million=Decimal("1"))
+    result = response()
+    result["usage"].update(input_tokens=1000, output_tokens=1000, total_tokens=2000)
+    guard.reconcile(result)
+    assert type(guard.cost) is Decimal
+    assert guard.cost == Decimal("0.012"), guard.cost
+    assert Decimal(state(ledger)["actual_usd"]) == Decimal("0.012")
+    assert len(calls) == 1
 
 
 def test_exact_serialized_privacy_reservation_and_restart(tmp_path):
