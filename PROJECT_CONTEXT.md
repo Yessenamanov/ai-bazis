@@ -3,9 +3,9 @@
 # AI БАЗИС — Project Context
 
 **Project:** AI БАЗИС  
-**Updated:** 2026-10-09
+**Updated:** 2026-10-10
 **Phase:** Product Core v1 baseline = `PUSHED`; Natural Conversation v1 deterministic/scripted mechanics and 80-scenario offline corpus = `VERIFIED LOCALLY`; six reviewed negation UX corrections = `PUBLISHED`; the three compound-reply scenarios remain `OPEN`; real-model behavior = `NOT YET VERIFIED`; no deployment.
-**Current WIP:** Single-smoke offline readiness = IMPLEMENTED / VERIFIED LOCALLY / Main-CTO ACCEPTED (34.10). Owner authorizes one scoped commit and normal push only; operational caching DEFERRED, real-model behavior NOT YET VERIFIED. No live or paid calls, runtime model switch, deployment or CI/CD.
+**Current WIP:** External Review Corrective V1 = IMPLEMENTED / VERIFIED LOCALLY / MAIN-CTO ACCEPTED (34.11); one scoped commit and normal push to origin/main are explicitly authorized. No live/paid calls, runtime switch, deployment or CI/CD.
 **Canonical principle:** сначала нормальные проверяемые данные, потом AI.
 
 ---
@@ -1886,3 +1886,10 @@ From repository root, after separately reviewed approvals and private runtime in
 
 
 **Scoped publication gate (2026-10-09):** Main/CTO acceptance and one scoped commit/normal push are explicitly owner-authorized. Fresh focused adapter/smoke tests: 117 passed in 15.97s; corpus validator PASS (80 scenarios, three NC-*-005 OPEN); full local gate: 274 passed in 45.32s, compilation/dependency/CI-prohibition checks PASS, LOCAL VERIFY: PASS. Source/tests match the accepted offline review archive. Runtime remains Sol Medium; Luna Medium/High are comparative candidates only, with no approved runtime switch or measured-quality claim. No paid/live call, billing change or deployment is authorized.
+
+
+### 34.11. External Review Corrective V1 — IMPLEMENTED / VERIFIED LOCALLY / MAIN-CTO ACCEPTED
+
+2026-10-10. Narrow offline corrective to baseline `8529ce1e39382e24bd1a19219f37bb4c071ac5b3`. Recognized profile identifiers compare Latin/Cyrillic spellings at profile boundaries while retaining source values; brand, name, SKU and arbitrary series matching remain exact. Unsupported queries and profile conflicts remain fail-closed; profile ambiguity is preserved. Incidental asyncio loop diagnostics no longer quarantine a healthy adapter. Failed stream finalization and cancellation-resistant transports remain quarantined, with bounded cleanup and no retry/reuse. Cost metrics and single-smoke reconciliation share versioned Decimal Sol Standard pricing. Configuration/rate drift is rejected before transport. Single-send reservation `$0.08096`, `$0.10` stage allowance, unknown-usage blocking and immutable ledger behavior remain unchanged. No answer/rendering/policy refactor, model/runtime switch, catalog change or dependency was made.
+
+**Verification:** focused Product Core, adapter and single-smoke integration tests: 164 passed. Complete `scripts/verify_local.ps1`: 291 passed; compilation, dependency check, CI prohibition and `LOCAL VERIFY` PASS. Natural-conversation validator: 80 scenarios (30 RU / 30 KZ / 20 mixed); `NC-RU-005`, `NC-KK-005`, `NC-MIXED-005` remain OPEN. Six RED failures independently reproduced on the exact baseline using synthetic catalog and mocked HTTP. Public context contains only sanitized project facts; the local private section 33 is preserved and excluded from the publication version. No paid API call, commit, push or deployment is part of these verification results. One scoped commit/push is authorized by the 2026-10-10 owner instruction.

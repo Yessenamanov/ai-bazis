@@ -5,6 +5,7 @@ from copy import deepcopy
 from dataclasses import replace
 import hashlib
 import json
+from decimal import Decimal
 import socket
 from threading import Event
 from time import monotonic, sleep, time
@@ -297,7 +298,8 @@ def test_usage_disjoint_cache_accounting_reasoning_counted_once():
     client.propose(request())
     metrics = client.collector.snapshot()[0]
     assert metrics.uncached_input_tokens == 70 and metrics.reasoning_output_tokens == 12
-    assert metrics.estimated_cost_usd == pytest.approx((70*2 + 20*.1 + 10*2.5 + 30*10)/1e6)
+    assert type(metrics.estimated_cost_usd) is Decimal
+    assert metrics.estimated_cost_usd == Decimal("0.000467")
     # Even rejected/incomplete generations retain final available usage.
     client, _, _ = adapter(lambda _: envelope(status="incomplete"))
     with pytest.raises(AdapterError):
@@ -675,3 +677,66 @@ def test_nonconforming_transport_is_bounded_quarantined_and_not_rescheduled():
     with pytest.raises(AdapterError, match="nonconforming_transport"):
         client.propose(request())
     assert len(creations) == 1  # Defective instance cannot create/reuse another connection.
+
+
+def test_incidental_loop_diagnostic_does_not_quarantine_healthy_transport(capsys):
+    def handler(_):
+        asyncio.get_running_loop().call_exception_handler({
+            "message": "synthetic-private-key diagnostic", "exception": ValueError("private")})
+        return envelope()
+    client, calls, resources = adapter(handler)
+    assert client.propose(request()).intent == "clarify"
+    assert client.propose(request()).intent == "clarify"
+    assert len(calls) == 2 and all(r.closed for r in resources)
+    assert not client._transport_fault.is_set()
+    captured = capsys.readouterr()
+    assert "private" not in captured.out + captured.err + repr(client.collector.snapshot())
+
+
+def test_failed_stream_finalization_quarantines_without_secret_output(capsys):
+    streams = []
+    async def stream():
+        try:
+            yield b"synthetic"
+        finally:
+            raise ValueError("synthetic-private-key")
+    async def handler(_):
+        generator = stream()
+        streams.append(generator)  # Keep alive until loop.shutdown_asyncgens().
+        await anext(generator)
+        return envelope()
+    client, calls, resources = adapter(handler)
+    req = request()
+    with pytest.raises(AdapterError, match="nonconforming_transport"):
+        client.propose(req)
+    assert req.cancellation.is_set() and all(r.closed for r in resources)
+    with pytest.raises(AdapterError, match="nonconforming_transport"):
+        client.propose(request())
+    assert len(calls) == 1
+    captured = capsys.readouterr()
+    assert "private" not in captured.out + captured.err + repr(client.collector.snapshot())
+
+
+@pytest.mark.parametrize("changed", ["pricing", "config", "version", "in_place_rate"])
+def test_changed_scope_configuration_blocks_before_transport(changed):
+    client, calls, resources = adapter()
+    if changed == "pricing":
+        client.pricing = replace(PricingConfig(), output_per_million=9)
+    elif changed == "version":
+        client.pricing = replace(PricingConfig(), version="synthetic-changed")
+    elif changed == "in_place_rate":
+        # Deliberate frozen-contract violation on a private copy; never mutate
+        # the shared Standard rate table or weaken reservation expectations.
+        client, calls, resources = adapter(pricing=replace(PricingConfig()))
+        object.__setattr__(client.pricing, "cache_write_per_million", Decimal("2"))
+    else:
+        client._config = replace(client.config, interpretation_tokens=4095)
+    with pytest.raises(AdapterError, match="configuration"):
+        client.propose(request())
+    assert not calls and not resources
+
+
+@pytest.mark.parametrize("rate", [True, float("nan"), Decimal("Infinity"), Decimal("-0.01")])
+def test_invalid_monetary_rate_fails_before_transport(rate):
+    with pytest.raises(AdapterError, match="configuration"):
+        adapter(pricing=replace(PricingConfig(), input_per_million=rate))

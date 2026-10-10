@@ -18,6 +18,46 @@ EXPECTED_SHA256 = "062d0e5890db2e0ad349689a4c5c1baf7265bfa599c8564211556dd97ee47
 REQUIRED_V1_SCHEMA = tuple(HEADERS)
 
 
+@pytest.mark.parametrize("source,canonical,cyrillic", [
+    ("C20", "C20", "С20"), ("С20", "C20", "С20"),
+    ("HC35", "HC35", "НС35"), ("НС35", "HC35", "НС35"),
+    ("MP20", "MP20", "МР20"), ("МР20", "MP20", "МР20")])
+def test_profile_alphabet_equivalence_is_scoped(workbook, source, canonical, cyrillic):
+    catalog = import_catalog(workbook([{**BASE, "Серия / модель": source,
+        "Товар": "Профнастил " + source, "Бренд": "СBrand", "Код": "СKU-1"}]))
+    original = catalog.records[0].to_dict()
+    for spelling in (canonical, cyrillic, canonical.lower(), cyrillic.lower()):
+        structured = catalog.search(profile=spelling)
+        assert structured.status == "found"
+        assert catalog.search("Профлист " + spelling) == structured
+        assert catalog.search(spelling, profile=source) == structured
+    assert catalog.records[0].to_dict() == original
+    assert original["series"] == source and original["name"] == "Профнастил " + source
+    alternate = cyrillic if source == canonical else canonical
+    for filters in ({"brand": "CBrand"}, {"code": "CKU-1"},
+                    {"name": "Профнастил " + alternate},
+                    {"series": alternate}, {"profile": "C21"}):
+        assert catalog.search(**filters).status == "not_found"
+    for text in ("Профлист C20 extra", "Профлист X20", "Профлист C21"):
+        assert catalog.search(text).status == "not_found"
+    with pytest.raises(CoreError, match="Invalid profile"):
+        catalog.search(profile="X20")
+
+
+def test_profile_equivalence_preserves_ambiguity_and_arbitrary_series(workbook):
+    catalog = import_catalog(workbook([{**BASE, "Код": "TEST-1", "Серия / модель": "CSeries"},
+                                     {**BASE, "Код": "TEST-2", "Серия / модель": "СSeries"}]))
+    for query in ("C20", "С20"):
+        result = catalog.search(query)
+        assert result.status == "needs_clarification"
+        assert {p.code for p in result.candidates} == {"TEST-1", "TEST-2"}
+    assert catalog.search("CSeries").candidates[0].code == "TEST-1"
+    assert catalog.search("СSeries").candidates[0].code == "TEST-2"
+    assert catalog.search(series="CSeries").candidates[0].code == "TEST-1"
+    with pytest.raises(CoreError, match="Conflicting query"):
+        catalog.search("C20", profile="C21")
+
+
 def test_real_catalog_snapshot_and_global_invariants(actual):
     assert sha256(SOURCE.read_bytes()).hexdigest() == EXPECTED_SHA256
     assert len(actual.records) == len({p.code for p in actual.records}) == 592

@@ -60,6 +60,8 @@ def test_exact_serialized_privacy_reservation_and_restart(tmp_path):
     client, guard, calls, resources = setup(ledger, handler)
     assert client.propose(synthetic_request()).intent == "clarify"
     assert guard.cost == Decimal("0.0005") and state(ledger)["reserved_usd"] == "0"
+    assert type(client.collector.snapshot()[0].estimated_cost_usd) is Decimal
+    assert client.collector.snapshot()[0].estimated_cost_usd == guard.cost
     with pytest.raises(AdapterError, match="single_send_exhausted"):
         client.propose(synthetic_request())
     restarted, _, other_calls, _ = setup(ledger)

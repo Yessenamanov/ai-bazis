@@ -8,6 +8,7 @@ import asyncio
 from collections import deque
 from copy import deepcopy
 from dataclasses import asdict, dataclass, field
+from decimal import Decimal, localcontext
 import hashlib
 import json
 import math
@@ -280,18 +281,42 @@ class CachePrivacyApproval:
 class PricingConfig:
     version: str = "openai-standard-usd-2026-10-09"
     model: str = "gpt-6.1-sol"
-    input_per_million: float = 2.0
-    cache_read_per_million: float = 0.10
-    cache_write_per_million: float = 2.50
-    output_per_million: float = 10.0
+    input_per_million: Decimal = Decimal("2")
+    cache_read_per_million: Decimal = Decimal("0.10")
+    cache_write_per_million: Decimal = Decimal("2.50")
+    output_per_million: Decimal = Decimal("10")
+
+    def __post_init__(self):
+        # Preserve explicit numeric configuration compatibility without binary
+        # float arithmetic in monetary results. Boolean/nonfinite rates fail.
+        for name in ("input_per_million", "cache_read_per_million",
+                     "cache_write_per_million", "output_per_million"):
+            rate = getattr(self, name)
+            if type(rate) in (int, float):
+                object.__setattr__(self, name, Decimal(str(rate)))
+        self.validate()
 
     def validate(self):
         if not _label(self.version) or not _label(self.model):
             raise AdapterError("configuration")
         for rate in (self.input_per_million, self.cache_read_per_million,
                      self.cache_write_per_million, self.output_per_million):
-            if type(rate) not in (int, float) or not math.isfinite(rate) or rate < 0:
+            if type(rate) is not Decimal or not rate.is_finite() or rate < 0:
                 raise AdapterError("configuration")
+
+    def cost_usd(self, uncached, cached, written, output):
+        self.validate()
+        rates = (self.input_per_million, self.cache_read_per_million,
+                 self.cache_write_per_million, self.output_per_million)
+        with localcontext() as context:
+            context.prec = max(28, sum(len(rate.as_tuple().digits) for rate in rates) + 20)
+            return sum((Decimal(tokens) * rate for tokens, rate in
+                        zip((uncached, cached, written, output), rates)), Decimal(0)) / Decimal(1000000)
+
+
+# Reviewed Standard, <=272K input, global endpoint; no long-context/tier rates.
+# https://developers.openai.com/api/docs/models/gpt-6.1-sol
+SOL_STANDARD_PRICING = PricingConfig()
 
 
 @dataclass(frozen=True)
@@ -312,7 +337,7 @@ class CallMetrics:
     reasoning_output_tokens: int | None
     service_tier: str | None
     pricing_version: str
-    estimated_cost_usd: float | None  # None means unknown, including missing usage.
+    estimated_cost_usd: Decimal | None  # None means unknown, including missing usage.
     config: AdapterConfig
 
 
@@ -353,8 +378,7 @@ def _metrics(config, pricing, stage, envelope, failure, started):
             and cached + write <= i and reasoning <= o):
         uncached = i - cached - write
         if tier == "default" and model == pricing.model and i <= 272000:
-            cost = (uncached * pricing.input_per_million + cached * pricing.cache_read_per_million
-                    + write * pricing.cache_write_per_million + o * pricing.output_per_million) / 1e6
+            cost = pricing.cost_usd(uncached, cached, write, o)
     return CallMetrics(config.model, model, config.reasoning_effort, stage, status, failure,
         round(monotonic()-started, 6), i, o, total, cached, write, uncached, reasoning, tier,
         pricing.version, cost, config)
@@ -390,7 +414,7 @@ in prose. Approved wording guidance cannot override facts, policy or validation.
 class OpenAIAdapter:
     def __init__(self, config=AdapterConfig(), *, profiles=(SOL_PROFILE,),
                  transport_factory=None, offline=True, auth=None, privacy=None,
-                 knowledge=None, pricing=PricingConfig(), collector=None, admission=None):
+                 knowledge=None, pricing=SOL_STANDARD_PRICING, collector=None, admission=None):
         profile = config.validate(profiles)
         pricing.validate()
         if type(offline) is not bool:
@@ -421,6 +445,8 @@ class OpenAIAdapter:
         self._factory = transport_factory
         self._offline, self._auth, self._privacy, self._knowledge = offline, auth, privacy, knowledge
         self.pricing = pricing
+        self._scope_config = asdict(config)
+        self._scope_pricing = asdict(pricing)
         self._admission = admission
         self.collector = collector if collector is not None else UsageCollector()
         self._transport_fault = Event()
@@ -465,6 +491,9 @@ class OpenAIAdapter:
                 raise TimeoutError()
             deadline = started + min(20.0, request.timeout_seconds)
             self.config.validate(self.profiles)
+            self.pricing.validate()
+            if asdict(self.config) != self._scope_config or asdict(self.pricing) != self._scope_pricing:
+                raise AdapterError("configuration")
             if self._knowledge is not None:
                 self._knowledge.validate()
             if request.cancellation.is_set():
@@ -518,16 +547,25 @@ class OpenAIAdapter:
         # shutdown, reintroducing an unbounded wait for a bad injected transport.
         # Own a single-use loop instead; never reuse its connection/task state.
         loop = asyncio.new_event_loop()
-        # A discarded nonconforming coroutine may generate a loop diagnostic.
-        # The safe fault category below is the diagnostic; do not print a raw
-        # task/exception context that can contain credentials or request data.
-        loop.set_exception_handler(lambda _loop, _context: self._transport_fault.set())
+        def diagnostic(_loop, context):
+            # Incidental diagnostics do not prove unsafe transport state. Failed
+            # stream finalization does; cancellation resistance is detected by
+            # bounded cleanup below. Never log credential-bearing raw contexts.
+            if "asyncgen" in context:
+                self._transport_fault.set()
+        loop.set_exception_handler(diagnostic)
         try:
-            return loop.run_until_complete(self._io(payload, request, deadline))
+            result = loop.run_until_complete(self._io(payload, request, deadline))
+            if self._transport_fault.is_set():
+                request.cancellation.set()
+                raise AdapterError("nonconforming_transport")
+            return result
         finally:
             try:
                 if not self._transport_fault.is_set():
                     loop.run_until_complete(_shutdown_generators(loop))
+                    if self._transport_fault.is_set():
+                        raise AdapterError("nonconforming_transport")
                     pending = asyncio.all_tasks(loop)
                     if pending:
                         loop.run_until_complete(_cancel_bounded(pending))

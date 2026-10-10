@@ -24,7 +24,7 @@ def _matches(product, field, value):
     if field in NUMBER_FIELDS:
         return getattr(product, field) == value
     if field == "profile":
-        return product.profile == value
+        return profile_value(product.profile) == profile_value(value)
     if field == "color":
         # Exact catalog phrase/token, including explicit color words within RAL labels.
         return any(phrase_in(value, candidate) for candidate in product.variants)
@@ -74,6 +74,14 @@ class Catalog:
             eligible = (p for p in self.records if p.record_type != "reference"
                         and all(_matches(p, known, value) for known, value in filters.items()))
             catalog_values = {v for p in eligible for v in _values(p, field)}
+            if field == "series":
+                # Profile identifiers are consumed by the profile boundary below.
+                # Arbitrary series still require their exact catalog spelling.
+                catalog_values = {v for v in catalog_values if profile_value(v) is None}
+            if field == "profile":
+                profiles = {profile_value(v) for v in catalog_values}
+                catalog_values = {token for token in re.findall(r"(?<!\w)[^\W_]+(?!\w)", remaining)
+                                  if profile_value(token) is not None and profile_value(token) in profiles}
             if field == "color":
                 catalog_values |= {token for value in catalog_values for token in re.findall(r"[^\W\d_]+", key(value))
                                    if len(token) > 2 and token != "ral"}
@@ -101,7 +109,8 @@ class Catalog:
         if query is not None:
             parsed = self._parse(query)
             for field, value in parsed.items():
-                if field in filters and key(filters[field]) != key(value):
+                normalize = profile_value if field == "profile" else key
+                if field in filters and normalize(filters[field]) != normalize(value):
                     raise CoreError("invalid_query", f"Conflicting query and filter: {field}")
                 filters[field] = value
         if not filters:
